@@ -1,0 +1,44 @@
+:root{--hijau:#0b3d2e;--hijau2:#14684d;--emas:#d4a83a;--latar:#f4f1e8;--teks:#1d2a24;--abu:#6b7a72;--kartu:#fff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--latar);color:var(--teks);padding-bottom:190px}
+button{font:inherit;cursor:pointer}
+.kepala{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:var(--hijau);color:#fff}
+.kepala h1{margin:0;font-size:1.2rem}
+.qari{margin:2px 0 0;color:var(--emas);font-size:.85rem}
+.aksi-kepala{display:flex;gap:6px}
+.tombol-kecil{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:18px;padding:6px 12px;min-width:36px}
+main{max-width:720px;margin:0 auto;padding:12px}
+.cari{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cari input[type=search]{flex:1 1 240px;padding:11px 14px;border:1px solid #cfd8d2;border-radius:10px;font-size:1rem;background:#fff}
+.saring{font-size:.85rem;color:var(--abu);display:flex;gap:4px;align-items:center}
+.info-penyimpanan{font-size:.8rem;color:var(--abu);margin:8px 2px;min-height:1em}
+.daftar{list-style:none;margin:0;padding:0}
+.surat{display:flex;align-items:center;gap:10px;background:var(--kartu);border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.surat.aktif{outline:2px solid var(--hijau2);background:#eef7f2}
+.nomor{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--hijau);color:var(--emas);font-weight:700;font-size:.9rem}
+.isi{flex:1;min-width:0;cursor:pointer}
+.nama{font-weight:600}
+.arti{font-size:.8rem;color:var(--abu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arab{font-family:"Amiri","Scheherazade New","Noto Naskh Arabic",serif;font-size:1.35rem;color:var(--hijau);direction:rtl}
+.unduh{flex:0 0 auto;border:1px solid #cfd8d2;background:#fff;border-radius:8px;padding:6px 9px;min-width:44px;font-size:.85rem;color:var(--hijau)}
+.unduh.ada{background:var(--hijau);color:#fff;border-color:var(--hijau)}
+.unduh:disabled{opacity:.7}
+.pemutar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--hijau);color:#fff;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+.judul-putar{max-width:720px;margin:0 auto;display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.judul-putar #judulPutar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-weight:400;font-size:.8rem;color:var(--emas);white-space:nowrap}
+.garis-waktu{max-width:720px;margin:6px auto;display:flex;align-items:center;gap:8px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.garis-waktu input{flex:1;accent-color:var(--emas)}
+.kontrol{max-width:720px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.kontrol button{background:transparent;border:0;color:#fff;font-size:1.15rem;padding:8px 6px;min-width:40px}
+.kontrol .putar{width:56px;height:56px;border-radius:50%;background:var(--emas);color:var(--hijau);font-size:1.5rem}
+.kontrol .tombol-mode{font-size:.75rem;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:5px 8px;white-space:nowrap}
+.bantuan{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+.bantuan[hidden]{display:none}
+.kotak{background:#fff;border-radius:14px;max-width:520px;max-height:85vh;overflow:auto;padding:18px}
+.kotak h2{margin-top:0;font-size:1.1rem;color:var(--hijau)}
+.kotak li{margin-bottom:8px;line-height:1.45}
+.kecil{font-size:.8rem;color:var(--abu)}
+.tombol{background:var(--hijau);color:#fff;border:0;border-radius:10px;padding:10px 18px}
+.kosong{text-align:center;color:var(--abu);padding:20px}
