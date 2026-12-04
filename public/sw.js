@@ -1,8 +1,8 @@
 /* Service worker Murotal: menyimpan kerangka aplikasi agar bisa dibuka tanpa internet.
  * Audio TIDAK lewat sini: unduhan dikelola app.js di cache 'murotal-audio-v1',
  * dan streaming dari penyedia dibiarkan langsung ke jaringan. */
-const VERSI = 'murotal-shell-v1';
-const BERKAS = ['/', '/index.html', '/style.css?v=1', '/app.js?v=1', '/data/surah.js?v=1',
+const VERSI = 'murotal-shell-v2';
+const BERKAS = ['/', '/index.html', '/style.css?v=2', '/app.js?v=2', '/data/surah.js?v=2',
   '/manifest.webmanifest', '/ikon/ikon-192.png', '/ikon/ikon-512.png', '/ikon/ikon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

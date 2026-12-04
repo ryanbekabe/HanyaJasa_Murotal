@@ -4,9 +4,11 @@ Pemutar murotal Al-Qur'an berbasis web (PWA) — **https://murotal.bekabe.my.id*
 
 - 114 surat, qari **Mishary Rashid Alafasy** (audio dari [QuranicAudio.com](https://quranicaudio.com), diputar langsung dari penyedia — VPS hanya menyajikan aplikasi statis).
 - **Tetap berputar saat layar HP mati**: satu elemen `<audio>` + Media Session API (kontrol di layar kunci & notifikasi: putar/jeda, surat sebelum/berikut, geser posisi).
-- Mode putar: lanjut ke surat berikutnya, ulangi surat, atau sekali.
-- Timer tidur: 15/30/60 menit atau sampai akhir surat (diperiksa lewat `timeupdate`, sehingga tetap jalan saat layar mati).
-- Melanjutkan dari surat & posisi terakhir.
+- **Daftar Putar**: setelah surat selesai → lanjut urut, *hanya surat bertanda ☆* (berulang), ulangi surat, atau berhenti.
+  **Antrean** surat pilihan diputar lebih dulu. Pemutar menampilkan "Berikutnya: …".
+- **Hitung mundur** (timer tidur): 15/30/45/60/90/120 menit, menit sendiri (1–600), atau sampai akhir surat; +5 menit & batalkan;
+  suara mengecil perlahan di 10 detik terakhir. Diperiksa tiap detik dan lewat `timeupdate`, sehingga tetap jalan saat layar mati.
+- Tanda ☆, antrean, mode, surat & posisi terakhir disimpan di perangkat (localStorage).
 - **Unduh surat** ke HP (Cache Storage) → bisa didengar tanpa internet; kerangka aplikasi disimpan service worker.
 - Bisa dipasang ke layar utama (PWA).
 

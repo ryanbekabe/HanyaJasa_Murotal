@@ -12,7 +12,7 @@
 <meta property="og:title" content="Murotal Al-Qur'an — HanyaJasa">
 <meta property="og:description" content="114 surat, tetap berputar saat layar HP mati, bisa didengar tanpa internet.">
 <meta property="og:image" content="/ikon/ikon-512.png">
-<link rel="stylesheet" href="/style.css?v=1">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body>
 <header class="kepala">
@@ -29,6 +29,7 @@
 <main>
   <div class="cari">
     <input id="cari" type="search" placeholder="Cari surat (nama, arti, atau nomor)…" autocomplete="off">
+    <label class="saring"><input type="checkbox" id="hanyaTandai"> Hanya ☆ ditandai</label>
     <label class="saring"><input type="checkbox" id="hanyaUnduhan"> Hanya yang diunduh</label>
   </div>
   <p id="infoPenyimpanan" class="info-penyimpanan"></p>
@@ -44,9 +45,56 @@
       <li>HP <b>Xiaomi, Oppo, Vivo, Realme, Infinix</b>: buka <i>Pengaturan → Aplikasi → Chrome → Baterai</i>, pilih <b>Tanpa batasan</b> / <b>Izinkan aktivitas latar belakang</b>.</li>
       <li>Ketuk <b>Pasang Aplikasi</b> (atau menu Chrome ⋮ → <i>Tambahkan ke layar utama</i>) agar terbuka seperti aplikasi biasa.</li>
       <li>Tombol <b>⬇</b> mengunduh surat ke HP supaya bisa didengar tanpa internet dan tanpa kuota.</li>
+      <li>Tombol <b>☆</b> menandai surat. Di <b>Daftar Putar</b>, pilih <i>Hanya surat bertanda</i> agar setelah satu surat selesai langsung lompat ke surat bertanda berikutnya, atau tambahkan surat ke <i>Antrean</i>.</li>
+      <li>Tombol <b>⏾</b> = hitung mundur: pemutaran berhenti otomatis setelah waktu yang dipilih (suara mengecil perlahan di 10 detik terakhir).</li>
     </ol>
     <p class="kecil">Audio: <a href="https://quranicaudio.com" target="_blank" rel="noopener">QuranicAudio.com</a>. Aplikasi oleh <a href="https://www.hanyajasa.com" target="_blank" rel="noopener">HanyaJasa.Com</a> — WA <a href="https://wa.me/6282254205110" target="_blank" rel="noopener">0822-5420-5110</a>.</p>
     <button id="tutupBantuan" class="tombol">Tutup</button>
+  </div>
+</section>
+
+<section id="lembarTimer" class="lembar" hidden>
+  <div class="kotak">
+    <h2>⏾ Hitung mundur</h2>
+    <p class="kecil">Pemutaran berhenti otomatis saat hitungan habis — tetap berjalan walau layar mati.</p>
+    <div id="sisaTimer" class="sisa-timer" hidden></div>
+    <div class="pilihan-timer">
+      <button data-menit="15">15 mnt</button><button data-menit="30">30 mnt</button><button data-menit="45">45 mnt</button>
+      <button data-menit="60">1 jam</button><button data-menit="90">1,5 jam</button><button data-menit="120">2 jam</button>
+      <button data-menit="akhir" class="lebar">Sampai akhir surat ini</button>
+    </div>
+    <form id="formTimer" class="baris-form">
+      <input id="menitSendiri" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="Menit lain, mis. 25" aria-label="Jumlah menit">
+      <button class="tombol" type="submit">Mulai</button>
+    </form>
+    <div class="baris-form">
+      <button id="tambahLima" class="tombol-garis" hidden>+5 menit</button>
+      <button id="batalTimer" class="tombol-garis" hidden>Batalkan timer</button>
+      <button class="tombol tutup-lembar">Tutup</button>
+    </div>
+  </div>
+</section>
+
+<section id="lembarPutar" class="lembar" hidden>
+  <div class="kotak">
+    <h2>Daftar Putar</h2>
+    <p class="judul-bagian">Setelah surat selesai:</p>
+    <div class="pilihan-mode" id="pilihanMode">
+      <label><input type="radio" name="mode" value="lanjut"> ⇢ Lanjut ke surat berikutnya (urut)</label>
+      <label><input type="radio" name="mode" value="tandai"> ☆ Hanya surat bertanda (berulang)</label>
+      <label><input type="radio" name="mode" value="satu"> 🔂 Ulangi surat ini</label>
+      <label><input type="radio" name="mode" value="berhenti"> ⏹ Berhenti</label>
+    </div>
+    <p class="judul-bagian">Antrean — diputar lebih dulu, sesuai urutan:</p>
+    <form id="formAntrean" class="baris-form">
+      <select id="pilihAntrean" aria-label="Pilih surat untuk antrean"></select>
+      <button class="tombol" type="submit">Tambah</button>
+    </form>
+    <ol id="daftarAntrean" class="daftar-kecil"></ol>
+    <button id="kosongkanAntrean" class="tombol-garis" hidden>Kosongkan antrean</button>
+    <p class="judul-bagian">Surat bertanda ☆:</p>
+    <ol id="daftarTandai" class="daftar-kecil"></ol>
+    <div class="baris-form"><button class="tombol tutup-lembar">Tutup</button></div>
   </div>
 </section>
 
@@ -55,24 +103,25 @@
     <span id="judulPutar">Pilih surat untuk mulai</span>
     <span id="statusPutar" class="status"></span>
   </div>
+  <div class="berikut-putar" id="berikutPutar"></div>
   <div class="garis-waktu">
     <span id="waktuKini">0:00</span>
     <input id="geser" type="range" min="0" max="0" step="1" value="0" aria-label="Posisi">
     <span id="waktuTotal">0:00</span>
   </div>
   <div class="kontrol">
-    <button id="tombolUlang" class="tombol-mode" title="Mode putar">⇢ Lanjut</button>
+    <button id="tombolUlang" class="tombol-mode" title="Daftar putar: mode & antrean">⇢ Lanjut</button>
     <button id="tombolSebelum" aria-label="Surat sebelumnya">⏮</button>
     <button id="tombolMundur" aria-label="Mundur 10 detik">−10</button>
     <button id="tombolPutar" class="putar" aria-label="Putar">▶</button>
     <button id="tombolMaju" aria-label="Maju 10 detik">+10</button>
     <button id="tombolSesudah" aria-label="Surat berikutnya">⏭</button>
-    <button id="tombolTimer" class="tombol-mode" title="Timer tidur">⏾ Mati</button>
+    <button id="tombolTimer" class="tombol-mode" title="Hitung mundur (timer tidur)">⏾ Timer</button>
   </div>
   <audio id="audio" preload="metadata"></audio>
 </footer>
 
-<script src="/data/surah.js?v=1"></script>
-<script src="/app.js?v=1"></script>
+<script src="/data/surah.js?v=2"></script>
+<script src="/app.js?v=2"></script>
 </body>
 </html>

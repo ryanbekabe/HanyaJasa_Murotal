@@ -9,7 +9,7 @@
 const QARI = 'Mishary Rashid Alafasy';
 const SUMBER = 'https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/';
 const CACHE_AUDIO = 'murotal-audio-v1';
-const KUNCI_SIMPAN = 'murotal-status-v1';
+const KUNCI_SIMPAN = 'murotal-status-v1';  // tetap v1: status lama (surat, posisi, mode) ikut terbaca
 const SURAH = window.DAFTAR_SURAH;
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +19,10 @@ const el = {
   judul: $('judulPutar'), status: $('statusPutar'), geser: $('geser'), kini: $('waktuKini'), total: $('waktuTotal'),
   putar: $('tombolPutar'), sebelum: $('tombolSebelum'), sesudah: $('tombolSesudah'),
   mundur: $('tombolMundur'), maju: $('tombolMaju'), ulang: $('tombolUlang'), timer: $('tombolTimer'),
+  hanyaTandai: $('hanyaTandai'), berikut: $('berikutPutar'), sisaTimer: $('sisaTimer'),
+  tambahLima: $('tambahLima'), batalTimer: $('batalTimer'), menitSendiri: $('menitSendiri'),
+  pilihAntrean: $('pilihAntrean'), daftarAntrean: $('daftarAntrean'), daftarTandai: $('daftarTandai'),
+  kosongkanAntrean: $('kosongkanAntrean'),
 };
 
 const urlSurah = (n) => SUMBER + String(n).padStart(3, '0') + '.mp3';
@@ -32,18 +36,24 @@ const formatWaktu = (d) => {
 const formatUkuran = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
 
 /* ---------- status tersimpan ---------- */
-const MODE = [
-  { kode: 'lanjut', label: '⇢ Lanjut' },     // lanjut ke surat berikutnya
-  { kode: 'satu', label: '🔂 Ulang' },        // ulangi surat ini
-  { kode: 'berhenti', label: '⏹ Sekali' },   // berhenti di akhir surat
-];
-const TIMER = [0, 15, 30, 60, -1];            // menit; -1 = akhir surat ini
+const MODE = {
+  lanjut: '⇢ Lanjut',      // lanjut ke surat berikutnya (urut)
+  tandai: '☆ Bertanda',    // hanya surat bertanda, berulang
+  satu: '🔂 Ulang',         // ulangi surat ini
+  berhenti: '⏹ Sekali',    // berhenti di akhir surat
+};
+const PELAN = 10;             // detik terakhir hitung mundur: suara mengecil perlahan
 
-let simpan = { surah: 0, posisi: 0, mode: 'lanjut' };
+let simpan = { surah: 0, posisi: 0, mode: 'lanjut', tandai: [], antrean: [] };
 try { Object.assign(simpan, JSON.parse(localStorage.getItem(KUNCI_SIMPAN) || '{}')); } catch (_) {}
+const sahNomor = (n) => Number.isInteger(n) && n >= 1 && n <= 114;
+if (!MODE[simpan.mode]) simpan.mode = 'lanjut';
+simpan.tandai = [...new Set((Array.isArray(simpan.tandai) ? simpan.tandai : []).filter(sahNomor))].sort((a, b) => a - b);
+simpan.antrean = (Array.isArray(simpan.antrean) ? simpan.antrean : []).filter(sahNomor).slice(0, 200);
 let kini = 0;                 // nomor surat yang dimuat
 let urlObjek = null;          // URL blob untuk surat yang diunduh
-let indeksTimer = 0, batasTimer = 0;
+let batasTimer = 0;           // waktu (ms) hitung mundur habis; 0 = tidak aktif
+let timerAkhirSurat = false;  // berhenti di akhir surat yang sedang diputar
 let cobaUlang = 0;
 let posisiTertunda = 0;       // posisi yang akan dituju setelah metadata termuat
 const terunduh = new Set();
@@ -69,6 +79,7 @@ function buatDaftar() {
       `<span class="nomor">${n}</span>` +
       `<div class="isi" role="button" tabindex="0"><div class="nama"></div><div class="arti"></div></div>` +
       `<span class="arab"></span>` +
+      `<button class="tandai" aria-label="Tandai surat">☆</button>` +
       `<button class="unduh" title="Unduh untuk didengar tanpa internet">⬇</button>`;
     li.querySelector('.nama').textContent = latin;
     li.querySelector('.arti').textContent = `${arti} · ${ayat} ayat · ${tempat === 'M' ? 'Makkiyah' : 'Madaniyah'}`;
@@ -84,10 +95,11 @@ function buatDaftar() {
 
 function saring() {
   const q = el.cari.value.toLowerCase().replace(/['\-]/g, '').trim();
-  const hanya = el.hanyaUnduhan.checked;
+  const hanya = el.hanyaUnduhan.checked, hanyaTandai = el.hanyaTandai.checked;
   let tampil = 0;
   el.daftar.querySelectorAll('.surat').forEach((li) => {
-    const ok = (!q || li.dataset.cari.includes(q)) && (!hanya || terunduh.has(+li.dataset.n));
+    const n = +li.dataset.n;
+    const ok = (!q || li.dataset.cari.includes(q)) && (!hanya || terunduh.has(n)) && (!hanyaTandai || simpan.tandai.includes(n));
     li.hidden = !ok; if (ok) tampil++;
   });
   $('kosong').hidden = tampil > 0;
@@ -107,6 +119,95 @@ function perbaruiTombolUnduh(n, teks) {
   b.textContent = ada ? '✓' : '⬇';
   b.classList.toggle('ada', ada);
   b.title = ada ? 'Sudah diunduh — ketuk untuk menghapus' : 'Unduh untuk didengar tanpa internet';
+}
+
+/* ---------- tanda ☆ & antrean ---------- */
+function perbaruiTanda(n) {
+  const b = barisSurah(n)?.querySelector('.tandai');
+  if (!b) return;
+  const ada = simpan.tandai.includes(n);
+  b.textContent = ada ? '★' : '☆';
+  b.classList.toggle('ada', ada);
+  b.setAttribute('aria-label', ada ? `Hapus tanda ${namaSurah(n)}` : `Tandai ${namaSurah(n)}`);
+}
+function aturTanda(n, ada = !simpan.tandai.includes(n)) {
+  simpan.tandai = simpan.tandai.filter((x) => x !== n);
+  if (ada) simpan.tandai = [...simpan.tandai, n].sort((a, b) => a - b);
+  perbaruiTanda(n); simpanStatus(); perbaruiDaftarPutar(); saring();
+}
+function tambahAntrean(n) {
+  if (!sahNomor(n) || simpan.antrean.length >= 200) return;
+  simpan.antrean.push(n); simpanStatus(); perbaruiDaftarPutar();
+}
+function hapusAntrean(i) { simpan.antrean.splice(i, 1); simpanStatus(); perbaruiDaftarPutar(); }
+
+/* Surat yang diputar berikutnya. otomatis = dipanggil saat surat selesai (bukan tombol ⏭).
+ * Urutan: antrean → mode. Hasil {n, antrean} atau null (berhenti). */
+function surahBerikutnya(otomatis) {
+  if (otomatis && simpan.mode === 'satu') return kini ? { n: kini } : null;
+  if (simpan.antrean.length) return { n: simpan.antrean[0], antrean: true };
+  if (simpan.mode === 'tandai' && simpan.tandai.length) {
+    return { n: simpan.tandai.find((x) => x > kini) || simpan.tandai[0] };
+  }
+  if (otomatis && simpan.mode === 'berhenti') return null;
+  if (kini >= 114) return otomatis ? null : { n: 1 };
+  return { n: kini + 1 };
+}
+function surahSebelumnya() {
+  if (simpan.mode === 'tandai' && simpan.tandai.length) {
+    const sblm = simpan.tandai.filter((x) => x < kini);
+    return sblm.length ? sblm[sblm.length - 1] : simpan.tandai[simpan.tandai.length - 1];
+  }
+  return kini <= 1 ? 114 : kini - 1;
+}
+function putarBerikutnya(otomatis) {
+  const b = surahBerikutnya(otomatis);
+  if (!b) return false;
+  if (b.antrean) { simpan.antrean.shift(); perbaruiDaftarPutar(); }
+  if (b.n === kini && otomatis) { audio.currentTime = 0; mainkan(); return true; }
+  muatSurah(b.n);
+  return true;
+}
+
+function perbaruiBerikut() {
+  let teks = '';
+  if (kini) {
+    if (timerAkhirSurat) teks = '⏾ Berhenti di akhir surat ini';
+    else if (simpan.mode === 'satu') teks = '🔂 Surat ini diulang';
+    else {
+      const b = surahBerikutnya(true);
+      if (!b) teks = simpan.mode === 'berhenti' ? '⏹ Berhenti setelah surat ini' : 'Surat terakhir';
+      else teks = 'Berikutnya: ' + namaSurah(b.n) + (b.antrean ? ' (antrean)' : simpan.mode === 'tandai' ? ' ★' : '');
+    }
+    if (simpan.mode === 'tandai' && !simpan.tandai.length && !simpan.antrean.length) teks += ' — belum ada surat bertanda, diputar urut';
+  }
+  el.berikut.textContent = teks;
+}
+
+function perbaruiDaftarPutar() {
+  el.ulang.textContent = MODE[simpan.mode];
+  el.ulang.classList.toggle('aktif', simpan.mode !== 'lanjut' || simpan.antrean.length > 0);
+  if (simpan.antrean.length) el.ulang.textContent += ` +${simpan.antrean.length}`;
+  document.querySelectorAll('#pilihanMode input').forEach((r) => { r.checked = r.value === simpan.mode; });
+  const isiDaftar = (ol, nomor, kosong, hapus) => {
+    ol.replaceChildren();
+    if (!nomor.length) {
+      const li = document.createElement('li'); li.className = 'kosong-kecil'; li.textContent = kosong; ol.appendChild(li); return;
+    }
+    nomor.forEach((n, i) => {
+      const li = document.createElement('li');
+      const nm = document.createElement('button'); nm.className = 'nama-kecil'; nm.dataset.putar = n; nm.textContent = namaSurah(n);
+      const x = document.createElement('button'); x.className = 'hapus'; x.dataset.hapus = hapus === 'antrean' ? i : n;
+      x.setAttribute('aria-label', 'Hapus ' + namaSurah(n)); x.textContent = '✕';
+      li.append(nm, x); ol.appendChild(li);
+    });
+  };
+  isiDaftar(el.daftarAntrean, simpan.antrean, 'Antrean kosong.', 'antrean');
+  isiDaftar(el.daftarTandai, simpan.tandai, 'Belum ada. Ketuk ☆ di daftar surat untuk menandai.', 'tandai');
+  el.kosongkanAntrean.hidden = !simpan.antrean.length;
+  el.daftar.querySelectorAll('.surat.antre').forEach((li) => li.classList.remove('antre'));
+  simpan.antrean.forEach((n) => barisSurah(n)?.classList.add('antre'));
+  perbaruiBerikut();
 }
 
 /* ---------- unduhan (Cache Storage) ---------- */
@@ -198,7 +299,8 @@ async function muatSurah(n, putar = true, posisi = 0) {
   el.judul.textContent = namaSurah(n) + ' — ' + SURAH[n - 1][2];
   el.status.textContent = lokal ? 'offline' : '';
   el.geser.value = 0; el.kini.textContent = '0:00'; el.total.textContent = '0:00';
-  tandaiAktif(); aturMetadata(n); simpanStatus();
+  timerAkhirSurat = false;     // "akhir surat" berlaku untuk surat yang sedang diputar saja
+  tandaiAktif(); aturMetadata(n); simpanStatus(); perbaruiTimer(); perbaruiBerikut();
   if (putar) mainkan();
 }
 
@@ -208,8 +310,8 @@ function mainkan() {
   if (p) p.catch((e) => { if (e.name !== 'AbortError') el.status.textContent = 'ketuk ▶ untuk memutar'; });
 }
 const jeda = () => audio.pause();
-const berikut = () => muatSurah(kini >= 114 ? 1 : kini + 1);
-const sebelum = () => (audio.currentTime > 5 ? (audio.currentTime = 0) : muatSurah(kini <= 1 ? 114 : kini - 1));
+const berikut = () => { if (!kini) { muatSurah(1); return; } putarBerikutnya(false); };
+const sebelum = () => (audio.currentTime > 5 || !kini ? (audio.currentTime = 0) : muatSurah(surahSebelumnya()));
 const geserWaktu = (d) => { if (isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, audio.currentTime + d)); };
 
 /* ---------- Media Session (layar kunci & notifikasi) ---------- */
@@ -249,29 +351,51 @@ if ('mediaSession' in navigator) {
   pasang('seekto', (d) => { if (d.fastSeek && audio.fastSeek) audio.fastSeek(d.seekTime); else audio.currentTime = d.seekTime; aturPosisi(); });
 }
 
-/* ---------- timer tidur ---------- */
-function aturTimer() {
-  indeksTimer = (indeksTimer + 1) % TIMER.length;
-  const m = TIMER[indeksTimer];
-  batasTimer = m > 0 ? Date.now() + m * 60000 : 0;
-  perbaruiLabelTimer();
+/* ---------- hitung mundur (timer tidur) ---------- */
+function mulaiTimer(menit) {
+  if (menit === 'akhir') { batasTimer = 0; timerAkhirSurat = true; }
+  else {
+    menit = Math.round(+menit);
+    if (!(menit >= 1 && menit <= 600)) { alert('Isi jumlah menit antara 1 dan 600.'); return; }
+    batasTimer = Date.now() + menit * 60000; timerAkhirSurat = false;
+  }
+  audio.volume = 1;
+  perbaruiTimer(); perbaruiBerikut();
 }
-function perbaruiLabelTimer() {
-  const m = TIMER[indeksTimer];
-  if (m === 0) el.timer.textContent = '⏾ Mati';
-  else if (m === -1) el.timer.textContent = '⏾ Akhir surat';
-  else el.timer.textContent = '⏾ ' + Math.max(1, Math.ceil((batasTimer - Date.now()) / 60000)) + ' mnt';
+function batalkanTimer() {
+  batasTimer = 0; timerAkhirSurat = false; audio.volume = 1;
+  perbaruiTimer(); perbaruiBerikut();
 }
-function matikanTimer() { indeksTimer = 0; batasTimer = 0; perbaruiLabelTimer(); }
+const sisaDetik = () => Math.max(0, Math.ceil((batasTimer - Date.now()) / 1000));
+// Dipanggil tiap detik (setInterval) dan dari timeupdate — timeupdate tetap berjalan saat layar mati.
+function periksaTimer() {
+  if (!batasTimer) return;
+  const sisa = (batasTimer - Date.now()) / 1000;
+  if (sisa <= 0) {
+    jeda(); batasTimer = 0; audio.volume = 1;
+    el.status.textContent = '⏾ berhenti (hitung mundur selesai)';
+    perbaruiTimer(); perbaruiBerikut(); return;
+  }
+  if (!audio.paused) audio.volume = sisa < PELAN ? Math.max(0.05, sisa / PELAN) : 1;
+  perbaruiTimer();
+}
+function perbaruiTimer() {
+  const aktif = batasTimer > 0 || timerAkhirSurat;
+  el.timer.classList.toggle('aktif', aktif);
+  el.timer.textContent = batasTimer ? '⏾ ' + formatWaktu(sisaDetik()) : timerAkhirSurat ? '⏾ Akhir surat' : '⏾ Timer';
+  el.sisaTimer.hidden = !aktif;
+  el.sisaTimer.textContent = batasTimer ? formatWaktu(sisaDetik()) : timerAkhirSurat ? 'Akhir surat ini' : '';
+  el.tambahLima.hidden = !batasTimer;
+  el.batalTimer.hidden = !aktif;
+}
+setInterval(periksaTimer, 1000);
 
 /* ---------- peristiwa audio ---------- */
 let simpanTerakhir = 0;
 audio.addEventListener('timeupdate', () => {
   if (!el.geser.matches(':active')) el.geser.value = Math.floor(audio.currentTime);
   el.kini.textContent = formatWaktu(audio.currentTime);
-  // timer diperiksa di sini (bukan setTimeout) karena timeupdate tetap berjalan saat layar mati
-  if (batasTimer && Date.now() >= batasTimer) { jeda(); matikanTimer(); }
-  else if (batasTimer && TIMER[indeksTimer] > 0) perbaruiLabelTimer();
+  periksaTimer();
   const t = Date.now();
   if (t - simpanTerakhir > 5000) { simpanTerakhir = t; simpanStatus(); }
 });
@@ -294,10 +418,11 @@ audio.addEventListener('pause', () => {
 audio.addEventListener('ratechange', aturPosisi);
 audio.addEventListener('ended', () => {
   simpan.posisi = 0;
-  if (TIMER[indeksTimer] === -1) { matikanTimer(); simpanStatus(); return; }
-  if (simpan.mode === 'satu') { audio.currentTime = 0; mainkan(); return; }
-  if (simpan.mode === 'berhenti') { simpanStatus(); return; }
-  if (kini < 114) muatSurah(kini + 1);
+  if (timerAkhirSurat) {
+    timerAkhirSurat = false; el.status.textContent = '⏾ berhenti di akhir surat';
+    perbaruiTimer(); perbaruiBerikut(); simpanStatus(); return;
+  }
+  if (!putarBerikutnya(true)) simpanStatus();
 });
 audio.addEventListener('error', () => {
   if (!kini || !audio.src) return;
@@ -322,17 +447,46 @@ el.mundur.addEventListener('click', () => geserWaktu(-10));
 el.maju.addEventListener('click', () => geserWaktu(10));
 el.geser.addEventListener('input', () => { el.kini.textContent = formatWaktu(+el.geser.value); });
 el.geser.addEventListener('change', () => { audio.currentTime = +el.geser.value; aturPosisi(); });
-el.ulang.addEventListener('click', () => {
-  const i = (MODE.findIndex((m) => m.kode === simpan.mode) + 1) % MODE.length;
-  simpan.mode = MODE[i].kode; el.ulang.textContent = MODE[i].label; simpanStatus();
+const bukaLembar = (id) => { $(id).hidden = false; };
+document.querySelectorAll('.lembar').forEach((l) => l.addEventListener('click', (e) => {
+  if (e.target === l || e.target.closest('.tutup-lembar')) l.hidden = true;
+}));
+el.ulang.addEventListener('click', () => { perbaruiDaftarPutar(); bukaLembar('lembarPutar'); });
+el.timer.addEventListener('click', () => { perbaruiTimer(); bukaLembar('lembarTimer'); });
+document.querySelectorAll('.pilihan-timer button').forEach((b) => b.addEventListener('click', () => {
+  mulaiTimer(b.dataset.menit); $('lembarTimer').hidden = true;
+}));
+$('formTimer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!el.menitSendiri.value) { el.menitSendiri.focus(); return; }
+  mulaiTimer(el.menitSendiri.value); el.menitSendiri.value = '';
+  if (batasTimer) $('lembarTimer').hidden = true;
 });
-el.timer.addEventListener('click', aturTimer);
+el.tambahLima.addEventListener('click', () => { if (batasTimer) { batasTimer += 5 * 60000; audio.volume = 1; perbaruiTimer(); } });
+el.batalTimer.addEventListener('click', batalkanTimer);
+$('pilihanMode').addEventListener('change', (e) => {
+  if (e.target.name !== 'mode' || !MODE[e.target.value]) return;
+  simpan.mode = e.target.value; simpanStatus(); perbaruiDaftarPutar();
+});
+$('formAntrean').addEventListener('submit', (e) => { e.preventDefault(); tambahAntrean(+el.pilihAntrean.value); });
+el.kosongkanAntrean.addEventListener('click', () => { simpan.antrean = []; simpanStatus(); perbaruiDaftarPutar(); });
+el.daftarAntrean.addEventListener('click', (e) => {
+  const x = e.target.closest('[data-hapus]'); if (x) { hapusAntrean(+x.dataset.hapus); return; }
+  const p = e.target.closest('[data-putar]');
+  if (p) { simpan.antrean.splice([...el.daftarAntrean.children].indexOf(p.parentElement), 1); muatSurah(+p.dataset.putar); perbaruiDaftarPutar(); }
+});
+el.daftarTandai.addEventListener('click', (e) => {
+  const x = e.target.closest('[data-hapus]'); if (x) { aturTanda(+x.dataset.hapus, false); return; }
+  const p = e.target.closest('[data-putar]'); if (p) muatSurah(+p.dataset.putar);
+});
 el.cari.addEventListener('input', saring);
 el.hanyaUnduhan.addEventListener('change', saring);
+el.hanyaTandai.addEventListener('change', saring);
 el.daftar.addEventListener('click', (e) => {
   const li = e.target.closest('.surat'); if (!li) return;
   const n = +li.dataset.n;
   if (e.target.closest('.unduh')) { unduh(n); return; }
+  if (e.target.closest('.tandai')) { aturTanda(n); return; }
   if (n === kini && audio.src) { audio.paused ? mainkan() : jeda(); } else muatSurah(n);
 });
 el.daftar.addEventListener('keydown', (e) => {
@@ -357,7 +511,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 
 /* ---------- mulai ---------- */
 buatDaftar();
-el.ulang.textContent = (MODE.find((m) => m.kode === simpan.mode) || MODE[0]).label;
+el.pilihAntrean.append(...SURAH.map((_, i) => new Option(namaSurah(i + 1), i + 1)));
+for (let n = 1; n <= 114; n++) perbaruiTanda(n);
+perbaruiDaftarPutar(); perbaruiTimer();
 muatDaftarUnduhan().catch(() => {}).finally(async () => {
   if (simpan.surah >= 1 && simpan.surah <= 114) {
     await muatSurah(simpan.surah, false, simpan.posisi);

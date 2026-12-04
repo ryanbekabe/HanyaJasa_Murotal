@@ -42,3 +42,28 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .kecil{font-size:.8rem;color:var(--abu)}
 .tombol{background:var(--hijau);color:#fff;border:0;border-radius:10px;padding:10px 18px}
 .kosong{text-align:center;color:var(--abu);padding:20px}
+/* v2: tandai, daftar putar, hitung mundur */
+.tandai{flex:0 0 auto;border:0;background:transparent;font-size:1.35rem;color:#b9c4bd;padding:4px 6px;min-width:36px}
+.tandai.ada{color:var(--emas)}
+.surat.antre .nomor{box-shadow:0 0 0 3px var(--emas)}
+.berikut-putar{max-width:720px;margin:2px auto 0;font-size:.78rem;color:#cfe3d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1em}
+.lembar{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.lembar[hidden]{display:none}
+.lembar .kotak{width:100%;max-width:560px;border-radius:16px 16px 0 0;max-height:88vh;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.sisa-timer{font-size:2.4rem;font-weight:700;text-align:center;color:var(--hijau);font-variant-numeric:tabular-nums;margin:6px 0 10px}
+.pilihan-timer{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pilihan-timer button{border:1px solid #cfd8d2;background:#fff;border-radius:10px;padding:11px 4px;color:var(--hijau);font-weight:600}
+.pilihan-timer button.pilih{background:var(--hijau);color:#fff;border-color:var(--hijau)}
+.pilihan-timer .lebar{grid-column:1/-1}
+.baris-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.baris-form input,.baris-form select{flex:1 1 160px;padding:10px 12px;border:1px solid #cfd8d2;border-radius:10px;font-size:1rem;background:#fff;min-width:0}
+.tombol-garis{background:#fff;color:var(--hijau);border:1px solid var(--hijau);border-radius:10px;padding:10px 14px}
+.judul-bagian{font-weight:600;margin:16px 0 6px;color:var(--hijau)}
+.pilihan-mode label{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid #eef1ef}
+.daftar-kecil{margin:6px 0;padding-left:22px}
+.daftar-kecil li{padding:5px 0}
+.daftar-kecil li button{border:0;background:transparent;font:inherit;padding:2px 4px;cursor:pointer}
+.daftar-kecil .nama-kecil{color:var(--teks);text-align:left}
+.daftar-kecil .hapus{color:#b3261e;float:right}
+.daftar-kecil .kosong-kecil{list-style:none;margin-left:-22px;color:var(--abu);font-size:.85rem}
+.kontrol .tombol-mode.aktif{background:var(--emas);color:var(--hijau);border-color:var(--emas);font-weight:700}
