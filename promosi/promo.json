@@ -1,0 +1,44 @@
+{
+  "nama": "Murotal Al-Qur'an",
+  "url": "murotal.bekabe.my.id",
+  "lencana": "Gratis · tanpa daftar akun",
+  "judul": ["Dengar Murotal", "Al-Qur'an Saat", "Layar HP Mati"],
+  "sub": "114 surat oleh Mishary Rashid Alafasy. Tetap berputar walau layar HP dimatikan, tanpa memasang aplikasi dari Play Store.",
+  "poin": [
+    "Hitung mundur: berhenti otomatis",
+    "Tandai surat favorit & antrean putar",
+    "Unduh surat, dengar tanpa internet"
+  ],
+  "cta": "Dengar Sekarang",
+  "kontak": "WA 0822-5420-5110 / 0821-8398-1313",
+  "warna": {
+    "gradasi": ["#1f7a5c", "#14684d", "#0b3d2e", "#062a1f"],
+    "aksen": "#14684d",
+    "aksen_tua": "#0b3d2e",
+    "sorot": "#ffd23f",
+    "muda": "#dcefe6"
+  },
+  "hp": {
+    "merek": ["Murotal", "Al-Qur'an"],
+    "judul": "Daftar Surat",
+    "info": "Qari: Mishary Rashid Alafasy",
+    "unggah": ["Cari surat (nama atau nomor)", "114 surat · bisa diunduh"],
+    "baris": [
+      ["18. Al-Kahf", "110 ayat · ditandai"],
+      ["36. Yasin", "83 ayat · ditandai"],
+      ["67. Al-Mulk", "30 ayat · offline"]
+    ],
+    "tombol": "Putar",
+    "hasil": "Berikutnya: 36. Yasin",
+    "hasil_tombol": "Timer tidur 30:00"
+  },
+  "label": [
+    ["Layar mati, tetap jalan", "kontrol di layar kunci", "★", "#14684d"],
+    ["Timer tidur", "berhenti otomatis", "✓", "#b7791f"]
+  ],
+  "qr_teks": ["Pindai untuk", "dengar murotal"],
+  "og_baris": "Timer tidur · Tandai surat · Dengar tanpa internet",
+  "qr": "qr.png",
+  "keluaran": "../public/promo",
+  "awalan": "promo-murotal"
+}

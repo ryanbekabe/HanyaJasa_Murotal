@@ -22,6 +22,7 @@ Pemutar murotal Al-Qur'an berbasis web (PWA) — **https://murotal.bekabe.my.id*
 | `alat/buat_ikon.php` | membuat ikon PWA dengan PHP GD |
 | `install.sh` | pemasang Apache + SSL (certbot certonly --webroot + vhost sendiri; situs statis, tanpa PHP/database) |
 | `uji/uji_pemutar.js` | uji logika pemutar dengan jsdom |
+| `promosi/` | gambar promosi (`promo.json` → `public/promo/`: feed, story + QR, og). Render ulang: `cd promosi && php8.3 -d memory_limit=1G buat_promo.php promo.json` |
 
 ## Memasang / memperbarui
 
